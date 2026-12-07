@@ -128,6 +128,11 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     m_SpecialKeyCombos[KeyComboQuitAndExit].scanCode = SDL_SCANCODE_E;
     m_SpecialKeyCombos[KeyComboQuitAndExit].enabled = true;
 
+    m_SpecialKeyCombos[KeyComboFetchClipboard].keyCombo = KeyComboFetchClipboard;
+    m_SpecialKeyCombos[KeyComboFetchClipboard].keyCode = SDLK_g;
+    m_SpecialKeyCombos[KeyComboFetchClipboard].scanCode = SDL_SCANCODE_G;
+    m_SpecialKeyCombos[KeyComboFetchClipboard].enabled = true;
+
     m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].keyCombo = KeyComboToggleKeyboardGrab;
     m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].keyCode = SDLK_k;
     m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].scanCode = SDL_SCANCODE_K;

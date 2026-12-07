@@ -145,6 +145,21 @@ public:
                            int timeoutMs,
                            NvLogLevel logLevel = NvLogLevel::NVLL_VERBOSE);
 
+    QString
+    postToString(QUrl baseUrl,
+                 QString command,
+                 QString arguments,
+                 const QByteArray& body,
+                 int timeoutMs,
+                 NvLogLevel logLevel = NvLogLevel::NVLL_ERROR);
+
+    QByteArray
+    openConnectionToBytes(QUrl baseUrl,
+                          QString command,
+                          QString arguments,
+                          int timeoutMs,
+                          NvLogLevel logLevel = NvLogLevel::NVLL_ERROR);
+
     void setServerCert(QSslCertificate serverCert);
     void setAddress(NvAddress address);
     void setHttpsPort(uint16_t port);
@@ -197,7 +212,8 @@ private:
                    QString command,
                    QString arguments,
                    int timeoutMs,
-                   NvLogLevel logLevel);
+                   NvLogLevel logLevel,
+                   const QByteArray* postBody = nullptr);
 
     NvAddress m_Address;
     QNetworkAccessManager* m_Nam;

@@ -483,12 +483,42 @@ NvHTTP::openConnectionToString(QUrl baseUrl,
     return ret;
 }
 
+QString
+NvHTTP::postToString(QUrl baseUrl,
+                     QString command,
+                     QString arguments,
+                     const QByteArray& body,
+                     int timeoutMs,
+                     NvLogLevel logLevel)
+{
+    QNetworkReply* reply = openConnection(baseUrl, command, arguments, timeoutMs, logLevel, &body);
+    QString ret = QString::fromUtf8(reply->readAll());
+    delete reply;
+
+    return ret;
+}
+
+QByteArray
+NvHTTP::openConnectionToBytes(QUrl baseUrl,
+                              QString command,
+                              QString arguments,
+                              int timeoutMs,
+                              NvLogLevel logLevel)
+{
+    QNetworkReply* reply = openConnection(baseUrl, command, arguments, timeoutMs, logLevel);
+    QByteArray ret = reply->readAll();
+    delete reply;
+
+    return ret;
+}
+
 QNetworkReply*
 NvHTTP::openConnection(QUrl baseUrl,
                        QString command,
                        QString arguments,
                        int timeoutMs,
-                       NvLogLevel logLevel)
+                       NvLogLevel logLevel,
+                       const QByteArray* postBody)
 {
     // Port must be set
     Q_ASSERT(baseUrl.port(0) != 0);
@@ -523,7 +553,14 @@ NvHTTP::openConnection(QUrl baseUrl,
 #endif
 
     auto sslErrorsConnection = connect(m_Nam, &QNetworkAccessManager::sslErrors, this, &NvHTTP::handleSslErrors);
-    QNetworkReply* reply = m_Nam->get(request);
+    QNetworkReply* reply;
+    if (postBody != nullptr) {
+        request.setHeader(QNetworkRequest::ContentTypeHeader, "application/octet-stream");
+        reply = m_Nam->post(request, *postBody);
+    }
+    else {
+        reply = m_Nam->get(request);
+    }
     QEventLoop loop;
 
     // Connect the quit signals
