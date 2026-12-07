@@ -34,7 +34,10 @@
 #include <shlobj.h>
 #endif
 
+// Downloads use larger chunks. Uploads stay small because NvHTTP aborts
+// requests whose body hasn't been sent within its 5 second connect timeout.
 #define CHUNK_SIZE (4 * 1024 * 1024)
+#define UPLOAD_CHUNK_SIZE (1024 * 1024)
 #define TRANSFER_TIMEOUT_MS 120000
 #define STATUS_HIDE_DELAY_MS 5000
 
@@ -582,15 +585,15 @@ void uploadToHost(NvComputer* computer, LocalContent content)
         QString base = "id=" + id;
 
         if (content.hasText) {
-            for (qint64 offset = 0; offset == 0 || offset < text.size(); offset += CHUNK_SIZE) {
-                QByteArray chunk = text.mid(offset, CHUNK_SIZE);
+            for (qint64 offset = 0; offset == 0 || offset < text.size(); offset += UPLOAD_CHUNK_SIZE) {
+                QByteArray chunk = text.mid(offset, UPLOAD_CHUNK_SIZE);
                 postChunk(http, base + "&kind=text&offset=" + QString::number(offset), chunk);
                 progress.add(chunk.size());
             }
         }
 
-        for (qint64 offset = 0; offset < image.size(); offset += CHUNK_SIZE) {
-            QByteArray chunk = image.mid(offset, CHUNK_SIZE);
+        for (qint64 offset = 0; offset < image.size(); offset += UPLOAD_CHUNK_SIZE) {
+            QByteArray chunk = image.mid(offset, UPLOAD_CHUNK_SIZE);
             postChunk(http, base + "&kind=image&offset=" + QString::number(offset), chunk);
             progress.add(chunk.size());
         }
@@ -608,7 +611,7 @@ void uploadToHost(NvComputer* computer, LocalContent content)
             }
             qint64 offset = 0;
             do {
-                QByteArray chunk = file.read(CHUNK_SIZE);
+                QByteArray chunk = file.read(UPLOAD_CHUNK_SIZE);
                 postChunk(http, base + "&kind=file&offset=" + QString::number(offset) + pathArg, chunk);
                 offset += chunk.size();
                 progress.add(chunk.size());
