@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QString>
+
 class NvComputer;
 
 // SDL user event code used to hand received clipboard data to the main thread
@@ -22,4 +24,8 @@ public:
 
     // Handle an SDL_CODE_CLIPBOARD_APPLY event on the main thread.
     static void applyOnMainThread(void* payload);
+
+    // Show a message in the stream's status overlay. Safe to call from any
+    // thread; with autoHide the message disappears after a few seconds.
+    static void showStreamStatus(const QString& text, bool autoHide);
 };

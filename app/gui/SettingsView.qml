@@ -1810,6 +1810,43 @@ Flickable {
                                   qsTr("You can toggle it at any time while streaming using Ctrl+Alt+Shift+S or Select+L1+R1+X.") + "\n\n" +
                                   qsTr("The performance overlay is not supported on Steam Link or Raspberry Pi.")
                 }
+
+                CheckBox {
+                    id: syncFolderEnabled
+                    width: parent.width
+                    text: qsTr("Sync a folder with the host while streaming")
+                    font.pointSize: 12
+                    checked: StreamingPreferences.syncFolderEnabled
+                    onCheckedChanged: {
+                        StreamingPreferences.syncFolderEnabled = checked
+                    }
+
+                    ToolTip.delay: 1000
+                    ToolTip.timeout: 10000
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Keeps the folder below in sync with the Sync Folder set in Sunshine's Files settings on the host.") + "\n\n" +
+                                  qsTr("Changes are copied both ways every few seconds while a stream is running. Deleted files are moved to a .moonlight-sync-trash folder, and if both sides changed a file, both copies are kept.")
+                }
+
+                Label {
+                    width: parent.width
+                    visible: syncFolderEnabled.checked
+                    text: qsTr("Local folder to sync (full path):")
+                    font.pointSize: 12
+                    wrapMode: Text.Wrap
+                }
+
+                TextField {
+                    id: syncFolderPath
+                    width: parent.width
+                    visible: syncFolderEnabled.checked
+                    font.pointSize: 12
+                    placeholderText: "C:\\Users\\me\\Documents\\Synced"
+                    text: StreamingPreferences.syncFolderPath
+                    onTextChanged: {
+                        StreamingPreferences.syncFolderPath = text.trim()
+                    }
+                }
             }
         }
     }

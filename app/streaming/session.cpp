@@ -1,5 +1,6 @@
 #include "session.h"
 #include "clipboardsync.h"
+#include "foldersync.h"
 #include "settings/streamingpreferences.h"
 #include "streaming/streamutils.h"
 #include "backend/richpresencemanager.h"
@@ -1294,6 +1295,10 @@ private:
         // LiStartConnection() and LiStopConnection().
         SDL_assert(m_Session->m_VideoDecoder == nullptr);
 
+        // Stop folder sync before tearing down the connection
+        delete m_Session->m_FolderSync;
+        m_Session->m_FolderSync = nullptr;
+
         // Finish cleanup of the connection state
         LiStopConnection();
 
@@ -1831,6 +1836,11 @@ void Session::exec()
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         QThreadPool::globalInstance()->start(new DeferredSessionCleanupTask(this));
         return;
+    }
+
+    if (m_Preferences->syncFolderEnabled && !m_Preferences->syncFolderPath.isEmpty()) {
+        m_FolderSync = new FolderSync(m_Computer, m_Preferences->syncFolderPath);
+        m_FolderSync->start();
     }
 
     // Pump the Qt event loop one last time before we create our SDL window

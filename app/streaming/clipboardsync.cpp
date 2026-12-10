@@ -106,7 +106,7 @@ Uint32 hideStatusCallback(Uint32, void* param)
     return 0;
 }
 
-void showStatus(const QString& text, bool autoHide)
+void showStatusImpl(const QString& text, bool autoHide)
 {
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Clipboard sync: %s", qPrintable(text));
 
@@ -163,7 +163,7 @@ private:
         m_Timer.restart();
 
         int percent = m_Total > 0 ? (int)(m_Done * 100 / m_Total) : 100;
-        showStatus(QString("Clipboard: %1... %2% (%3 / %4)")
+        showStatusImpl(QString("Clipboard: %1... %2% (%3 / %4)")
                        .arg(m_Verb)
                        .arg(percent)
                        .arg(formatBytes(m_Done), formatBytes(m_Total)),
@@ -556,7 +556,7 @@ void uploadToHost(NvComputer* computer, LocalContent content)
     total += image.size() + text.size();
 
     if (items.empty() && image.isEmpty() && !content.hasText) {
-        showStatus("Clipboard: nothing to send (local clipboard is empty)", true);
+        showStatusImpl("Clipboard: nothing to send (local clipboard is empty)", true);
         return;
     }
 
@@ -569,13 +569,13 @@ void uploadToHost(NvComputer* computer, LocalContent content)
     catch (const std::exception& e) {
         if (isUnsupportedHostError(e) && content.hasText) {
             typeTextOnHost(content.text);
-            showStatus("Host doesn't support clipboard sync. Typed the text instead.", true);
+            showStatusImpl("Host doesn't support clipboard sync. Typed the text instead.", true);
         }
         else if (isUnsupportedHostError(e)) {
-            showStatus("Host doesn't support clipboard sync (install the patched Sunshine)", true);
+            showStatusImpl("Host doesn't support clipboard sync (install the patched Sunshine)", true);
         }
         else {
-            showStatus("Clipboard sync failed: " + describeError(e), true);
+            showStatusImpl("Clipboard sync failed: " + describeError(e), true);
         }
         return;
     }
@@ -625,7 +625,7 @@ void uploadToHost(NvComputer* computer, LocalContent content)
         NvHTTP::verifyResponseStatus(xml);
     }
     catch (const std::exception& e) {
-        showStatus("Clipboard sync failed: " + describeError(e), true);
+        showStatusImpl("Clipboard sync failed: " + describeError(e), true);
         return;
     }
 
@@ -642,7 +642,7 @@ void uploadToHost(NvComputer* computer, LocalContent content)
     else {
         what = "text";
     }
-    showStatus("Sent " + what + " to the host clipboard. Press Ctrl+V on the host.", true);
+    showStatusImpl("Sent " + what + " to the host clipboard. Press Ctrl+V on the host.", true);
 }
 
 std::vector<RemoteEntry> parseEntries(const QString& xml, QString& id, QString& textHex)
@@ -726,10 +726,10 @@ void downloadFromHost(NvComputer* computer)
     }
     catch (const std::exception& e) {
         if (isUnsupportedHostError(e)) {
-            showStatus("Host doesn't support clipboard sync (install the patched Sunshine)", true);
+            showStatusImpl("Host doesn't support clipboard sync (install the patched Sunshine)", true);
         }
         else {
-            showStatus("Clipboard sync failed: " + describeError(e), true);
+            showStatusImpl("Clipboard sync failed: " + describeError(e), true);
         }
         return;
     }
@@ -813,13 +813,13 @@ void downloadFromHost(NvComputer* computer)
     }
     catch (const std::exception& e) {
         delete payload;
-        showStatus("Clipboard sync failed: " + describeError(e), true);
+        showStatusImpl("Clipboard sync failed: " + describeError(e), true);
         return;
     }
 
     if (!payload->hasText && !gotImage && payload->files.isEmpty()) {
         delete payload;
-        showStatus("Clipboard: the host clipboard is empty", true);
+        showStatusImpl("Clipboard: the host clipboard is empty", true);
         return;
     }
 
@@ -859,7 +859,7 @@ bool beginTransfer()
 {
     bool expected = false;
     if (!s_Busy.compare_exchange_strong(expected, true)) {
-        showStatus("Clipboard: a transfer is already running", true);
+        showStatusImpl("Clipboard: a transfer is already running", true);
         return false;
     }
     return true;
@@ -887,7 +887,7 @@ void ClipboardSync::fetchFromHost(NvComputer* computer)
         return;
     }
 
-    showStatus("Clipboard: reading the host clipboard...", false);
+    showStatusImpl("Clipboard: reading the host clipboard...", false);
     QThreadPool::globalInstance()->start(new FunctionTask([computer]() {
         downloadFromHost(computer);
         s_Busy = false;
@@ -898,13 +898,18 @@ void ClipboardSync::applyOnMainThread(void* data)
 {
     auto* payload = (ApplyPayload*)data;
     if (writeLocalClipboard(*payload)) {
-        showStatus(payload->doneMessage, true);
+        showStatusImpl(payload->doneMessage, true);
     }
     else if (!payload->files.isEmpty()) {
-        showStatus("Saved the files but couldn't update the local clipboard", true);
+        showStatusImpl("Saved the files but couldn't update the local clipboard", true);
     }
     else {
-        showStatus("Clipboard sync: couldn't update the local clipboard", true);
+        showStatusImpl("Clipboard sync: couldn't update the local clipboard", true);
     }
     delete payload;
+}
+
+void ClipboardSync::showStreamStatus(const QString& text, bool autoHide)
+{
+    showStatusImpl(text, autoHide);
 }
