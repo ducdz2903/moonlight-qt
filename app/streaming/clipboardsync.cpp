@@ -151,7 +151,7 @@ public:
     void add(qint64 bytes)
     {
         m_Done += bytes;
-        report(false);
+        report(m_Done >= m_Total);
     }
 
 private:

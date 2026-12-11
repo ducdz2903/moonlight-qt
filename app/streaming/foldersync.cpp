@@ -307,7 +307,8 @@ public:
             }
             for (const QString& key : uploads) {
                 checkStop();
-                progress(QString("uploading %1").arg(local[key].path), done, total);
+                m_FileIndex = done + 1;
+                m_FileCount = total;
                 if (upload(key, local[key])) {
                     uploaded++;
                 }
@@ -318,7 +319,8 @@ public:
             }
             for (const QString& key : downloads) {
                 checkStop();
-                progress(QString("downloading %1").arg(remote[key].path), done, total);
+                m_FileIndex = done + 1;
+                m_FileCount = total;
                 if (download(key, remote[key])) {
                     downloaded++;
                 }
@@ -360,13 +362,36 @@ private:
         }
     }
 
-    void progress(const QString& what, int done, int total)
+    static QString formatBytes(qint64 bytes)
     {
-        if (m_LastStatus.isValid() && m_LastStatus.elapsed() < 500) {
+        if (bytes >= 1024LL * 1024 * 1024) {
+            return QString::number(bytes / (1024.0 * 1024 * 1024), 'f', 2) + " GB";
+        }
+        if (bytes >= 1024 * 1024) {
+            return QString::number(bytes / (1024.0 * 1024), 'f', 1) + " MB";
+        }
+        if (bytes >= 1024) {
+            return QString::number(bytes / 1024.0, 'f', 0) + " KB";
+        }
+        return QString::number(bytes) + " B";
+    }
+
+    // Shows "Folder sync (2/5): uploading report.pdf 45% (12.3 MB / 27.0 MB)"
+    void progress(const char* verb, const QString& path, qint64 transferred, qint64 size)
+    {
+        bool finished = transferred >= size;
+        if (!finished && m_LastStatus.isValid() && m_LastStatus.elapsed() < 300) {
             return;
         }
         m_LastStatus.restart();
-        ClipboardSync::showStreamStatus(QString("Folder sync (%1/%2): %3").arg(done + 1).arg(total).arg(what), false);
+        int percent = size > 0 ? (int)(transferred * 100 / size) : 100;
+        ClipboardSync::showStreamStatus(QString("Folder sync (%1/%2): %3 %4 %5% (%6 / %7)")
+                                            .arg(m_FileIndex)
+                                            .arg(m_FileCount)
+                                            .arg(verb, path)
+                                            .arg(percent)
+                                            .arg(formatBytes(transferred), formatBytes(size)),
+                                        false);
     }
 
     void reportError(const QString& message)
@@ -517,6 +542,7 @@ private:
             }
             QString pathArg = "path=" + hexPath(local.path);
             qint64 offset = 0;
+            progress("uploading", local.path, 0, local.size);
             do {
                 checkStop();
                 QByteArray chunk = file.read(UPLOAD_CHUNK_SIZE);
@@ -525,6 +551,7 @@ private:
                                                   chunk, REQUEST_TIMEOUT_MS);
                 NvHTTP::verifyResponseStatus(xml);
                 offset += chunk.size();
+                progress("uploading", local.path, offset, local.size);
                 if (chunk.isEmpty()) {
                     break;
                 }
@@ -564,6 +591,7 @@ private:
             }
 
             qint64 offset = 0;
+            progress("downloading", remote.path, 0, remote.size);
             while (offset < remote.size) {
                 checkStop();
                 QByteArray chunk = m_Http.openConnectionToBytes(m_Http.m_BaseUrlHttps, "sync/read",
@@ -579,6 +607,7 @@ private:
                     throw std::runtime_error(file.errorString().toStdString());
                 }
                 offset += chunk.size();
+                progress("downloading", remote.path, offset, remote.size);
             }
             if (offset != remote.size) {
                 file.remove();
@@ -703,6 +732,8 @@ private:
     QString m_LastError;
     QString m_LastReportedError;
     QElapsedTimer m_LastStatus;
+    int m_FileIndex = 0;
+    int m_FileCount = 0;
 };
 
 }
